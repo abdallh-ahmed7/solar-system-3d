@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#04060c" />
+<title>المجموعة الشمسية 3D — المرحلة 4: الواجهة السردية</title>
+<meta name="description" content="المرحلة الرابعة: بطاقات معلومات لكل محطة بظهور متتابع، Mini HUD للتنقل السريع، وتليمتري حي بأرقام من NASA." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb347'/%3E%3Cellipse cx='16' cy='16' rx='14' ry='6' fill='none' stroke='%236ec1ff' stroke-width='1.2'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+<canvas id="scene" aria-label="مشهد المجموعة الشمسية ثلاثي الأبعاد"></canvas>
+
+<!-- شاشة التحميل -->
+<div id="loader">
+  <div class="loader-inner">
+    <svg class="loader-orbit" viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="track" cx="60" cy="60" r="52" />
+      <circle class="bar" id="load-bar" cx="60" cy="60" r="52" />
+    </svg>
+    <div class="loader-core"></div>
+    <div class="loader-text">
+      <span class="lbl">جاري تحميل الخامات</span>
+      <span class="pct" id="load-pct">0%</span>
+    </div>
+  </div>
+</div>
+
+<div id="fatal" hidden>
+  <div class="fatal-card">
+    <h2>المتصفح ما قدرش يشغّل المشهد</h2>
+    <p>المشروع محتاج WebGL. افتحه على Chrome أو Safari حديث.</p>
+  </div>
+</div>
+
+<header id="topbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <span class="brand-txt">SOLAR&nbsp;SYSTEM&nbsp;<em>3D</em></span>
+  </div>
+  <div class="top-right">
+    <span class="chip" id="phase-chip">المرحلة 5</span>
+    <button id="scale-btn" class="icon-btn" type="button" aria-pressed="false" title="المقياس الحقيقي">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4M16 12h4M12 4v4M12 16v4"/><circle cx="12" cy="12" r="3.2"/></svg>
+      <span class="sr">المقياس الحقيقي</span>
+    </button>
+    <button id="sound-btn" class="icon-btn" type="button" aria-pressed="false" title="الصوت">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h3.2L13 19V5L7.2 9H4z"/><path d="M17 9.5a3.6 3.6 0 0 1 0 5"/><path d="M19.6 7a7 7 0 0 1 0 10"/></svg>
+      <span class="sr">الصوت</span>
+    </button>
+  </div>
+</header>
+
+<!-- عمود اللوحات الشمال: HUD فوق، والتليمتري + بطاقة الحالة تحت -->
+<div id="left-dock">
+<nav id="hud" aria-label="التنقل بين المحطات">
+  <div class="hud-line"><i id="rail-fill"></i></div>
+  <ul id="hud-list"></ul>
+</nav>
+
+<!-- تليمتري حي -->
+<aside id="telemetry" aria-label="بيانات الجرم الحالي">
+  <div class="tel-row"><span class="tel-k">أقرب جرم</span><b id="tel-name">—</b></div>
+  <div class="tel-row"><span class="tel-k">المسافة عن الشمس</span><b id="tel-dist">—</b></div>
+  <div class="tel-row"><span class="tel-k">متوسط الحرارة</span><b id="tel-temp">—</b></div>
+  <div class="tel-row"><span class="tel-k">الجاذبية</span><b id="tel-grav">—</b></div>
+</aside>
+
+<!-- بطاقة الحالة -->
+<aside id="status-card" class="collapsed">
+  <div class="sc-head">
+    <div>
+      <span class="sc-k">PHASE 04</span>
+      <h2>الواجهة السردية</h2>
+    </div>
+    <button id="sc-toggle" class="icon-btn" title="طي / فتح">+</button>
+  </div>
+  <div class="sc-body">
+    <ul class="check">
+      <li><i></i>بطاقة معلومات لكل محطة</li>
+      <li><i></i>ظهور متتابع للعنوان والفقرات والأرقام</li>
+      <li><i></i>Mini HUD للتنقل والقفز السريع</li>
+      <li><i></i>تليمتري حي: مسافة / حرارة / جاذبية</li>
+      <li><i></i>كل رقم من ورقة حقائق NASA مع رابط المصدر</li>
+      <li><i></i>بارالاكس خفيف مع حركة الماوس</li>
+    </ul>
+    <div class="sc-next">
+      <span class="sc-k">المرحلة 5</span>
+      <p>الميزات المتقدمة: تشريح الكوكب، مقارنة الحجم، المقياس الحقيقي، والصوت.</p>
+    </div>
+  </div>
+</aside>
+</div>
+
+<!-- شريط التحكم -->
+<div id="controls">
+  <button id="cmp-open" class="ctl cmp-open" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="14" r="3.4"/><circle cx="17" cy="11" r="5.6"/></svg>
+    <span>مقارنة الأحجام</span>
+  </button>
+  <button id="pause-btn" class="ctl" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+    <span>إيقاف</span>
+  </button>
+  <label class="ctl slider">
+    <span>السرعة</span>
+    <input id="speed" type="range" min="0" max="4" step="0.1" value="1" />
+    <b id="speed-val">1.0×</b>
+  </label>
+  <span class="hint">مرّر للجولة · انقر أي جرم للتركيز · من الـ HUD اقفز لأي محطة</span>
+</div>
+
+<!-- ملاحظة المقياس الحقيقي -->
+<div id="scale-note" hidden>
+  <b>المقياس الحقيقي:</b> الشمس والكواكب بأحجامها النسبية الحقيقية (نصف قطر الأرض = 0.13 وحدة).
+  المسافات بين المدارات لسه مضغوطة — المسافة الحقيقية لنبتون تعادل ~700 ألف نصف قطر أرضي،
+  يعني مستحيل تظهر مع الأحجام الحقيقية في نفس الشاشة.
+</div>
+
+<!-- مسار السكرول (بيتحدد طوله من main.js) -->
+<div id="scroll-track" aria-hidden="true"></div>
+
+<div id="station-label">نظرة بانورامية</div>
+
+<!-- بطاقة المحطة السردية -->
+<section id="station-card" aria-live="polite">
+  <div class="scat-head">
+    <span class="scat-kicker" id="card-kicker"></span>
+    <h2 id="card-title"></h2>
+    <p class="scat-sub" id="card-sub"></p>
+  </div>
+  <p class="scat-blurb" id="card-blurb"></p>
+  <ul class="scat-facts" id="card-facts"></ul>
+  <p class="scat-src" id="card-src"></p>
+  <button id="core-btn" class="core-btn" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>
+    <span>تشريح الكوكب من جوه</span>
+  </button>
+</section>
+
+<!-- لوحة تشريح الكوكب -->
+<section id="core-panel" hidden aria-live="polite">
+  <div class="core-head">
+    <div>
+      <span class="sc-k">PHASE 05 · CUTAWAY</span>
+      <h2 id="core-title">—</h2>
+      <p id="core-sub"></p>
+    </div>
+    <button id="core-close" class="icon-btn" type="button" title="قفل التشريح">×</button>
+  </div>
+  <ul id="core-layers" class="core-layers"></ul>
+  <p id="core-note" class="core-note"></p>
+  <p id="core-src" class="scat-src"></p>
+  <button id="core-back" class="core-btn ghost" type="button">رجوع للنظرة العامة</button>
+</section>
+
+<!-- تلميح بداية الجولة -->
+<div id="scroll-hint">
+  <span class="mouse"><i></i></span>
+  <b>مرّر لأسفل لتبدأ الجولة</b>
+</div>
+
+<!-- زر الرجوع من وضع التركيز -->
+<button id="back-btn" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+  <span>رجوع للنظرة العامة</span>
+  <kbd>ESC</kbd>
+</button>
+
+<!-- اسم الجرم تحت المؤشر -->
+<div id="tip" hidden></div>
+
+<!-- وضع مقارنة الأحجام -->
+<div id="compare" hidden>
+  <div class="cmp-bar">
+    <h2>مقارنة الأحجام</h2>
+    <div class="cmp-tools">
+      <span class="cmp-pick">
+        <select id="cmp-a" aria-label="الجسم الأول"></select>
+        <em>×</em>
+        <select id="cmp-b" aria-label="الجسم الثاني"></select>
+      </span>
+      <button id="cmp-sun" class="cmp-btn" type="button" aria-pressed="false">إظهار الشمس</button>
+      <span class="cmp-zoom">
+        <button id="cmp-zoom-out" class="cmp-icon" type="button" aria-label="تصغير">−</button>
+        <button id="cmp-zoom-in" class="cmp-icon" type="button" aria-label="تكبير">+</button>
+      </span>
+      <button id="cmp-close" class="cmp-btn primary" type="button">رجوع</button>
+    </div>
+    <p id="cmp-note"></p>
+  </div>
+  <div id="cmp-labels"></div>
+  <div id="cmp-src">
+    <p class="cmp-src-l">المصدر: <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener">NASA NSSDC — Planetary Fact Sheet</a> · <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html" target="_blank" rel="noopener">Sun Fact Sheet</a></p>
+    <p class="cmp-src-l">الخامات: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> — CC BY 4.0 · وحدة القياس: نصف قطر الأرض 6,371 كم = 1</p>
+  </div>
+</div>
+
+<footer id="credits">
+  الخامات: <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> — CC BY 4.0 · بُنِي بـ Three.js
+</footer>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
