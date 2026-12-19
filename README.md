@@ -94,3 +94,28 @@ src/scrollController.js         ربط ScrollTrigger بالكاميرا + أحد
 ## الخامات
 Solar System Scope — CC BY 4.0 (https://www.solarsystemscope.com/textures/).
 لازم سطر الإسناد يفضل في فوتر الموقع.
+
+---
+
+## النشر على GitHub Pages
+
+المشروع بيتبني تلقائيًا على GitHub Pages مع كل push على `main` عن طريق
+`.github/workflows/deploy-pages.yml` (بيشغّل `npm ci` و`npm run build` ويرفع مجلد `dist`).
+
+خطوات أول مرة فقط:
+
+1. في الريبو: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. ارفع الملفات (شوف الأوامر تحت).
+3. استنى الـ workflow يخلص في تبويب **Actions**، والموقع هيبقى على
+   `https://<username>.github.io/solar-system-3d/`.
+
+المسار الأساسي للبناء مضبوط على `/solar-system-3d/` في `vite.config.js`
+(لأن Pages بيخدم المشاريع من مسار اسم الريبو). لو غيّرت اسم الريبو أو استخدمت
+دومين مخصص:
+
+```bash
+BASE_PATH=/ npm run build
+```
+
+الخامات (`public/textures`) وملفات الصوت (`public/audio`) جزء من الريبو،
+ومجلد `dist` مش محتاج يترفع - الـ workflow بيبنيه بنفسه.

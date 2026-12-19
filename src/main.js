@@ -59,7 +59,7 @@ manager.onLoad = () => {
 /* ---------- البناء ---------- */
 function boot() {
   // طول مسار السكرول: بانوراما + تحليق + 9 محطات
-  if (trackEl) trackEl.style.height = '820vh';
+  if (trackEl) trackEl.style.height = '2400vh';
 
   const ctx = setupScene(canvas, textures);
   const { renderer, scene, camera, composer, bloom } = ctx;

@@ -22,6 +22,7 @@ export function createStationUI({ cam, onJump }) {
   const telTemp = document.getElementById('tel-temp');
   const telGrav = document.getElementById('tel-grav');
 
+  const moreBtn = document.getElementById('card-more');
   let currentKey = null;
   let currentCardKey = null;
   let tl = null;
@@ -86,6 +87,13 @@ export function createStationUI({ cam, onJump }) {
     const rowsEls = card.querySelectorAll('.fact-row');
     const bodyEls = [subEl, blurbEl].filter(Boolean);
 
+    // تنظيف أي أثر متبقّي من أنيميشن سابق قبل بناء الجديد.
+    // لو الأنيميشن القديم اتقتل في نصه (انتقال سريع بين محطتين) العناصر بتفضل
+    // بـ opacity جزئي، و gsap.from بتاخد القيمة الحالية كهدف فالنص يبهت محطة ورا محطة.
+    gsap.set([card, ...words, ...rowsEls, ...bodyEls, card.querySelector('.scat-src')].filter(Boolean), {
+      clearProps: 'opacity,transform,filter',
+    });
+
     // التايم لاين بيتحرّك من حلقة الرندر نفسها (مش من rAF بتاع GSAP)
     // عشان يفضل متزامن مع الكاميرا ويفضل deterministic في أي بيئة
     tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } });
@@ -97,6 +105,8 @@ export function createStationUI({ cam, onJump }) {
 
     tl.time(0);
     document.body.classList.add('card-on');
+    // كل محطة جديدة تبدأ مطوية على الموبايل (الكوكب يفضل باين)
+    setOpen(false);
     document.body.dataset.cardKey = key;
   }
 
@@ -110,6 +120,19 @@ export function createStationUI({ cam, onJump }) {
     document.body.classList.remove('card-on');
     delete document.body.dataset.cardKey;
   }
+
+  /* ---------- طي / فتح تفاصيل البطاقة (موبايل) ---------- */
+  function setOpen(on) {
+    document.body.classList.toggle('card-open', !!on);
+    if (moreBtn) {
+      moreBtn.setAttribute('aria-expanded', String(!!on));
+      const lbl = moreBtn.querySelector('span');
+      if (lbl) lbl.textContent = on ? 'أقل' : 'التفاصيل الكاملة';
+    }
+  }
+  moreBtn?.addEventListener('click', () => {
+    setOpen(!document.body.classList.contains('card-open'));
+  });
 
   /* ---------- التليمتري ---------- */
   function setTelemetry(key, nameOverride) {

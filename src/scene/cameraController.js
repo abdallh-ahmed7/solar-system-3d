@@ -27,6 +27,12 @@ const DIST_K = {
 const P_HERO_END = 0.05;
 const P_FLY_END = 0.26;
 
+// دورة المحطة: وصول → لفّة كاملة حوالين الكوكب → سكون قصير → انتقال هادي للمحطة اللي بعدها
+const ORBIT_END = 0.56;      // نسبة المحطة اللي بتخلص فيها اللفّة الكاملة
+const TRAVEL_START = 0.64;   // من هنا يبدأ الانتقال للمحطة التالية
+const AZ_STEP = 1.1;         // فرق الزاوية بين محطة ومحطة
+const STATION_U = -0.45;     // إزاحة النظر (ثابتة، عشان اللفّة تبقى نضيفة)
+
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
@@ -176,17 +182,17 @@ export function createCameraController({ camera, bodies, sun, overview }) {
     return camera.aspect < 1 ? THREE.MathUtils.clamp(0.9 / camera.aspect, 1, 1.9) : 1;
   }
 
-  function stationView(target, i, f, u, out) {
+  function stationView(target, azim, u, out) {
     const P = target.worldPos;
     const k = DIST_K[target.key] ?? 6.5;
     const d = Math.max(target.radius * k, 2.4) * fitFactor();
     bodyBasis(target);
-    const azim = i * 1.1 + f * 0.5;
+    // مدار أفقي حوالين الكوكب: نصف قطر ثابت + ارتفاع ثابت، فالزاوية بتلف 360° نضيفة
     out.pos
       .copy(P)
-      .addScaledVector(_e1, -0.5 * d)
-      .addScaledVector(_e2, Math.cos(azim) * 0.92 * d)
-      .addScaledVector(_e3, (0.3 + 0.16 * Math.sin(azim)) * d);
+      .addScaledVector(_e2, Math.cos(azim) * 0.95 * d)
+      .addScaledVector(_e1, Math.sin(azim) * 0.95 * d)
+      .addScaledVector(_e3, 0.28 * d);
 
     _camDir.copy(out.pos).sub(P).normalize();
     _right.crossVectors(_camDir, UP);
@@ -198,6 +204,13 @@ export function createCameraController({ camera, bodies, sun, overview }) {
       .copy(P)
       .addScaledVector(_right, u * hw * 0.55 + pointer.x * hw * 0.05)
       .addScaledVector(UP, -pointer.y * d * 0.035);
+
+    // موبايل: البطاقة تحت، فنرفع الكوكب لفوق عشان يفضل باين كامل
+    if (camera.aspect < 1) {
+      const lift = 0.05 * d;
+      out.pos.addScaledVector(UP, -lift);
+      out.look.addScaledVector(UP, -lift);
+    }
   }
 
   function stationProgress(p) {
@@ -224,7 +237,7 @@ export function createCameraController({ camera, bodies, sun, overview }) {
         out.look.lerpVectors(heroOut.look, out.look, inW);
       }
       if (outW > 0) {
-        stationView(stationTargets[0], 0, 0, -0.85, _a);
+        stationView(stationTargets[0], 0, STATION_U, _a);
         out.pos.lerp(_a.pos, outW);
         out.look.lerp(_a.look, outW);
       }
@@ -233,14 +246,20 @@ export function createCameraController({ camera, bodies, sun, overview }) {
 
     const { i, f } = stationProgress(p);
     state.stationIndex = i;
-    const u = -0.85 + 1.7 * smooth(0, 1, f);
-    stationView(stationTargets[i], i, f, u, _a);
-    const w = smooth(0.86, 1, f);
+
+    // ---- اللفّة: زاوية كاملة 360° بإيز ناعم (مشتقة صفر عند الطرفين) ----
+    const tau = clamp(f / ORBIT_END, 0, 1);
+    const orbitT = smooth(0, 1, tau);
+    const az0 = i * AZ_STEP;
+    stationView(stationTargets[i], az0 + Math.PI * 2 * orbitT, STATION_U, _a);
+
+    // ---- الانتقال: من نهاية اللفّة (نفس نقطة بدايتها) لمحطة i+1 ----
+    const w = smooth(TRAVEL_START, 1, f);
     if (w > 0 && i < STATIONS.length - 1) {
-      stationView(stationTargets[i + 1], i + 1, 0, -0.85, _b);
+      stationView(stationTargets[i + 1], (i + 1) * AZ_STEP, STATION_U, _b);
       _a.pos.lerp(_b.pos, w);
       _a.look.lerp(_b.look, w);
-      // انحناءة في منتصف الانتقال عشان يبان مسار منحني مش خط مستقيم
+      // انحناءة في منتصف الانتقال عشان المسار يبقى قوس مش خط مستقيم
       _tmp.subVectors(_b.pos, _a.pos);
       const bulge = Math.sin(Math.PI * w) * _tmp.length() * 0.16;
       _tmp.crossVectors(_tmp, UP).normalize().multiplyScalar(bulge);
