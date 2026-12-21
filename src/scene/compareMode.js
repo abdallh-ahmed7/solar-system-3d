@@ -25,8 +25,8 @@ export const BODIES = [
   { key: 'mercury', name: 'عطارد', dia: 4879, map: 'mercuryMap', color: 0x9c8f84 },
 ];
 
+// نصف قطر الجرم بوحدة «نصف قطر الأرض» — نفس المقياس لكل الأجسام
 const radius = (b) => b.dia / 2 / UNIT_KM;
-const ratioToEarth = (b) => b.dia / 2 / UNIT_KM; // نفس الوحدة: نصف قطر الأرض = 1
 const fmt = (v) => v.toLocaleString('en-US');
 const SVGNS = 'http://www.w3.org/2000/svg';
 
@@ -75,8 +75,7 @@ export function createCompareMode({ renderer, textures }) {
     labelRows: 1,
     labelH: 34,
     topPad: 100,
-    bottomPad: 60,
-    t: 0,
+    srcH: 40,
   };
 
   const rowH = () => state.labelH + 6;
@@ -125,7 +124,7 @@ export function createCompareMode({ renderer, textures }) {
         const el = document.createElement('div');
         el.className = 'cmp-label';
         el.dataset.key = b.key;
-        el.innerHTML = `<b>${b.name}</b><span>${fmt(b.dia)} كم · ${ratioToEarth(b).toFixed(1)}× الأرض</span>`;
+        el.innerHTML = `<b>${b.name}</b><span>${fmt(b.dia)} كم · ${radius(b).toFixed(1)}× الأرض</span>`;
         labelsEl.appendChild(el);
 
         const ln = document.createElementNS(SVGNS, 'path');
@@ -200,7 +199,6 @@ export function createCompareMode({ renderer, textures }) {
     const slack = Math.max(0, bandH - labelArea - contentPx);
     const baseScreenY = bandTop + slack / 2 + contentPx;
     const cy = ((baseScreenY - H / 2) * state.viewH) / H;
-    state.bottomPad = H - baseScreenY;
     camera.position.set(state.panX, cy, 100);
     camera.lookAt(state.panX, cy, 0);
     clampPan();
@@ -386,9 +384,16 @@ export function createCompareMode({ renderer, textures }) {
     updateNote();
   }
 
+  /* السحب بيبدأ من المشهد نفسه بس. لو بدأ من زرار أو قائمة أو لينك، العنصر
+     ده لازم ياخد النقرة: setPointerCapture على الـ overlay بيحوّل الـ click
+     لنفسه، فالأزرار والـ selects واللينكات كانت بتتبلع على الديسكتوب. */
+  const INTERACTIVE = 'button, select, option, input, textarea, label, a, [role="button"]';
+
   let drag = null;
   function onDown(e) {
     if (!state.active) return;
+    if (e.button > 0) return; // كليك يمين / وسط مش سحب
+    if (e.target instanceof Element && e.target.closest(INTERACTIVE)) return;
     drag = { x: e.clientX, panX: state.panX };
     overlay?.setPointerCapture?.(e.pointerId);
   }
@@ -400,7 +405,9 @@ export function createCompareMode({ renderer, textures }) {
     applyCamera();
     placeLabels();
   }
-  function onUp() {
+  function onUp(e) {
+    // لو اللمس اتقطع (pointercancel) بنفك الـ capture بنفسنا
+    if (e && overlay?.hasPointerCapture?.(e.pointerId)) overlay.releasePointerCapture(e.pointerId);
     drag = null;
   }
 
@@ -426,10 +433,8 @@ export function createCompareMode({ renderer, textures }) {
   bind();
 
   /* ---------- فتح / قفل ---------- */
-  function open(opts = {}) {
+  function open() {
     state.active = true;
-    if (opts.duo !== undefined) state.duo = opts.duo;
-    if (opts.showSun !== undefined) state.showSun = opts.showSun;
     if (overlay) overlay.hidden = false;
     document.body.classList.add('cmp-on');
     state.labelRows = 1;
@@ -445,7 +450,6 @@ export function createCompareMode({ renderer, textures }) {
 
   function update(dt) {
     if (!state.active) return;
-    state.t += dt;
     meshes.forEach((m) => {
       m.rotation.y += dt * 0.12;
     });
@@ -476,7 +480,5 @@ export function createCompareMode({ renderer, textures }) {
       state.labelRows = 1;
       relayout();
     },
-    camera,
-    scene,
   };
 }

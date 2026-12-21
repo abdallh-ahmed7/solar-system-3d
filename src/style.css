@@ -166,9 +166,7 @@ body::after {
 }
 .icon-btn:hover { border-color: rgba(126, 176, 255, 0.45); transform: translateY(-1px); }
 .icon-btn svg { width: 17px; height: 17px; fill: currentColor; }
-.icon-btn svg .wave { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; opacity: 0.35; }
 .icon-btn[aria-pressed="true"] { color: var(--gold); border-color: rgba(255, 207, 122, 0.45); }
-.icon-btn[aria-pressed="true"] svg .wave { opacity: 1; }
 
 /* ===== عمود اللوحات الشمال: HUD فوق، والتليمتري + بطاقة الحالة تحت =====
 /* عمود واحد بـ flex: مستحيل يتعارضوا مهما كان مقاس الشاشة */
@@ -293,14 +291,6 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: 0 0 10px 2px rgba(110, 193, 255, 0.5);
   cursor: pointer;
 }
-.ctl-label {
-  font-size: 0.7rem;
-  color: var(--dim);
-  padding-inline: 4px 2px;
-  white-space: nowrap;
-}
-.ctl-label + .ctl { margin-inline-start: -4px; }
-.focus-btn[aria-pressed="true"] { color: var(--gold); background: rgba(255, 207, 122, 0.1); }
 .hint {
   font-size: 0.68rem;
   color: var(--dim);
@@ -338,15 +328,7 @@ input[type="range"]::-webkit-slider-thumb {
   .check li { font-size: 0.74rem; }
   .sc-next p { font-size: 0.72rem; }
   #controls { bottom: 56px; gap: 4px; padding: 6px 8px; }
-  .ctl-label {
-  font-size: 0.7rem;
-  color: var(--dim);
-  padding-inline: 4px 2px;
-  white-space: nowrap;
-}
-.ctl-label + .ctl { margin-inline-start: -4px; }
-.focus-btn[aria-pressed="true"] { color: var(--gold); background: rgba(255, 207, 122, 0.1); }
-.hint { display: none; }
+  .hint { display: none; }
   .ctl { font-size: 0.72rem; padding: 6px 9px; }
   input[type="range"] { width: 62px; }
   #credits { font-size: 0.6rem; bottom: 10px; }
@@ -367,29 +349,6 @@ input[type="range"]::-webkit-slider-thumb {
   height: 820vh;
   z-index: 1;
   pointer-events: none;
-}
-
-/* مؤشر التقدم */
-#rail {
-  position: fixed;
-  z-index: 20;
-  right: clamp(10px, 2vw, 22px);
-  top: 50%;
-  transform: translateY(-50%);
-  width: 2px;
-  height: 34vh;
-  background: rgba(126, 176, 255, 0.16);
-  border-radius: 2px;
-  pointer-events: none;
-}
-#rail-fill {
-  position: absolute;
-  inset: 0;
-  transform-origin: top center;
-  transform: scaleY(0.001);
-  background: linear-gradient(180deg, var(--gold), var(--accent));
-  box-shadow: 0 0 10px rgba(110, 193, 255, 0.6);
-  border-radius: 2px;
 }
 
 /* اسم المحطة */
@@ -503,7 +462,6 @@ input[type="range"]::-webkit-slider-thumb {
 #controls.dim { opacity: 0.35; transition: opacity 0.4s; }
 
 @media (max-width: 860px) {
-  #rail { height: 26vh; right: 10px; }
   #station-label { right: 18px; top: calc(50% - 13vh - 28px); font-size: 0.74rem; }
   #scroll-hint { bottom: 132px; font-size: 0.72rem; }
   #back-btn { top: auto; bottom: 92px; font-size: 0.72rem; padding: 8px 12px; }

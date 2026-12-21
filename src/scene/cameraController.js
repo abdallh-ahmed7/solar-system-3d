@@ -483,9 +483,6 @@ export function createCameraController({ camera, bodies, sun, overview }) {
       flight = null;
       update(0.016);
     },
-    setIntro(v) {
-      state.intro = v;
-    },
     panBy(d) {
       state.panTarget = clamp(state.panTarget + d, -1, 1);
     },
@@ -501,15 +498,9 @@ export function createCameraController({ camera, bodies, sun, overview }) {
       const { i } = stationProgress(state.progress);
       return STATIONS[i] || null;
     },
-    stationIndexAt(p) {
-      return stationProgress(p).i;
-    },
     progressOfStation(i) {
       return P_FLY_END + ((i + 0.5) / STATIONS.length) * (1 - P_FLY_END);
     },
     targets: { sun: sunTarget, planets: planetByKey, moons: moonTargets },
-    STATIONS,
-    P_FLY_END,
-    P_HERO_END,
   };
 }

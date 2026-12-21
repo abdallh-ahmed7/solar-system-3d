@@ -9,7 +9,7 @@ import { createStationUI } from './ui/stationUI.js';
 import { createCompareMode, BODIES } from './scene/compareMode.js';
 import { createInteriorUI } from './ui/interiorUI.js';
 import { createSound } from './ui/sound.js';
-import { TEXTURES, OVERVIEW } from './data/solarData.js';
+import { TEXTURES, OVERVIEW, TRUE_RADII } from './data/solarData.js';
 
 /* ============================================================
    المرحلة 3 — نظام الكاميرا المزدوج
@@ -121,7 +121,6 @@ function boot() {
     selA.addEventListener('change', sync);
     selB.addEventListener('change', sync);
   }
-  document.getElementById('cmp-open')?.addEventListener('click', () => compare.open());
   document.getElementById('cmp-close')?.addEventListener('click', () => compare.close());
   cmpSunBtn?.addEventListener('click', () => {
     compare.toggleSun();
@@ -134,6 +133,11 @@ function boot() {
 
   /* ---------- المرحلة 5: الصوت + تشريح الكوكب + المقياس الحقيقي ---------- */
   const sound = createSound();
+  // فتح المقارنة بصوت ضغطة واحدة
+  document.getElementById('cmp-open')?.addEventListener('click', () => {
+    sound.play('click');
+    compare.open();
+  });
   const soundBtn = document.getElementById('sound-btn');
   soundBtn?.addEventListener('click', async () => {
     const on = await sound.toggle();
@@ -153,9 +157,7 @@ function boot() {
     asteroids.group.visible = !interior.active;
   }
 
-  // المقياس الحقيقي: أنصاف الأقطار الحقيقية ÷ نصف قطر الأرض (NASA)
-  // أنصاف الأقطار الحجمية المتوسطة (NASA NSSDC) ÷ نصف قطر الأرض 6,371 كم — نفس وحدة وضع المقارنة
-  const TRUE_R = { sun: 109.2, mercury: 0.383, venus: 0.949, earth: 1, mars: 0.532, jupiter: 10.97, saturn: 9.14, uranus: 3.98, neptune: 3.86 };
+  // المقياس الحقيقي: TRUE_RADII = نصف قطر الجرم ÷ نصف قطر الأرض (NASA NSSDC)
   const TRUE_UNIT = 0.128; // وحدة المشهد لنصف قطر الأرض في المقياس الحقيقي
   const scaleBtn = document.getElementById('scale-btn');
   const scaleNote = document.getElementById('scale-note');
@@ -165,7 +167,7 @@ function boot() {
     [sun, ...bodies].forEach((b) => {
       const obj = b.isSun ? b.mesh : b.spin;
       if (!obj) return;
-      const target = on ? (TRUE_R[b.key] * TRUE_UNIT) / b.radius : 1;
+      const target = on ? (TRUE_RADII[b.key] * TRUE_UNIT) / b.radius : 1;
       gsap.to(obj.scale, { x: target, y: target, z: target, duration: 1.8, ease: 'power2.inOut' });
     });
     document.body.classList.toggle('true-scale', on);
@@ -189,7 +191,6 @@ function boot() {
   document.getElementById('sc-toggle')?.addEventListener('click', () => setTimeout(syncHudFade, 460));
 
   // نقرات الواجهة
-  document.getElementById('cmp-open')?.addEventListener('click', () => sound.play('click'));
   document.getElementById('hud-list')?.addEventListener('click', () => sound.play('click'));
 
   const sunDirWorld = new THREE.Vector3();
@@ -266,7 +267,7 @@ function boot() {
     if (frozen) return;
     rafId = requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), 0.06);
-    interior.update(camera);
+    interior.update();
     syncCutLight();
     if (compare.state.active) {
       compare.update(dt);
@@ -334,7 +335,7 @@ function boot() {
       rafId = null;
     },
     advance(dt) {
-      interior.update(camera);
+      interior.update();
       syncCutLight();
       if (compare.state.active) {
         compare.update(dt);

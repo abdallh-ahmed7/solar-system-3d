@@ -117,5 +117,5 @@ export function setupScene(canvas, textures) {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
-  return { renderer, scene, camera, composer, bloom, sunLight, ambient, skybox, stars };
+  return { renderer, scene, camera, composer, bloom };
 }

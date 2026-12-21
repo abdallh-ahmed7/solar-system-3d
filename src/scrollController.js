@@ -57,7 +57,7 @@ export function createScrollController({ track, canvas, cam, hooks = {} }) {
   function setHover(target) {
     if (cam.state.hovered === target) return;
     cam.state.hovered = target;
-    canvas.style.cursor = target ? 'pointer' : cam.state.focused ? 'grab' : 'grab';
+    canvas.style.cursor = target ? 'pointer' : 'grab';
     if (tip) {
       if (target) {
         tip.textContent = target.name;
@@ -107,11 +107,8 @@ export function createScrollController({ track, canvas, cam, hooks = {} }) {
 
     const n = toNdc(e);
     const target = cam.pickAt(n.x, n.y);
-    if (target && target !== cam.state.focused) {
-      enterFocus(target);
-    } else if (!target && cam.state.focused) {
-      // نقرة في الفراغ وهي مركز على جرم: مفيش حاجة (الرجوع بزر أو ESC)
-    }
+    // نقرة في الفراغ وقت التركيز ملهاش فعل — الرجوع بزر «رجوع» أو ESC
+    if (target && target !== cam.state.focused) enterFocus(target);
   });
 
   /* ---------- الدخول والخروج من وضع التركيز ---------- */

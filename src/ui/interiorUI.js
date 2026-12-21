@@ -102,10 +102,18 @@ export function createInteriorUI({ bodies, sun, cam, camera, scroll, sound }) {
     close();
     scroll.exitFocus();
   });
-  document.getElementById('core-open-hud')?.addEventListener('click', () => {
-    const key = document.body.dataset.cardKey;
-    if (key) open(key);
-  });
+  // ESC يقفل التشريح الأول، وبعدها ESC تانية بتخرج من وضع التركيز.
+  // capture عشان نلحق مستمع ESC بتاع الجولة اللي بيخرج من التركيز على طول.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || !active) return;
+      e.stopPropagation();
+      close();
+      sound?.play('click');
+    },
+    true
+  );
 
   function update() {
     if (!active) return;

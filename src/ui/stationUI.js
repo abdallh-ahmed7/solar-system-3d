@@ -179,9 +179,5 @@ export function createStationUI({ cam, onJump }) {
     }
   }
 
-  function finish() {
-    if (tl) tl.time(tl.duration());
-  }
-
-  return { update, showCard, hideCard, finish, jumpTo: (i) => onJump?.(i) };
+  return { update, showCard, hideCard };
 }

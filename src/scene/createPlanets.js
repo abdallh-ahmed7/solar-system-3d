@@ -109,9 +109,7 @@ export function createBodies(scene, textures, features = FEATURES) {
   const sunBody = {
     key: 'sun',
     name: SUN.name,
-    data: SUN,
     isSun: true,
-    group: sunGroup,
     mesh: sunMesh,
     material: sunMaterial,
     glowSprite,
@@ -247,7 +245,6 @@ export function createBodies(scene, textures, features = FEATURES) {
       data: p,
       isSun: false,
       pivot,
-      holder,
       spin,
       mesh,
       cloudMesh,
@@ -259,12 +256,9 @@ export function createBodies(scene, textures, features = FEATURES) {
     };
     mesh.userData.body = body;
 
-    // المرحلة 5 — الطبقات الداخلية: كرات متراكزة بتتقص بنفس مستويات القص
-    const core = buildCore({ radius: p.radius, core: INTERIOR[p.key] || p.core }, textures);
-    spin.add(core.group);
-    body.coreGroup = core.group;
-    body.clipMaterials.push(...core.materials);
-    // أوجه المقطع بره مجموعة الدوران (ثابتة في إطار القص) عشان متلفّش مع الكوكب
+    // المرحلة 5 — الطبقات الداخلية: أوجه مقطع مسطّحة (مش كرات متراكزة).
+    // أوجه المقطع بره مجموعة الدوران (ثابتة في إطار القص) عشان متلفّش مع الكوكب.
+    const core = buildCore({ radius: p.radius, core: INTERIOR[p.key] });
     scene.add(core.caps);
     body.coreCaps = core.caps;
 

@@ -7,17 +7,6 @@
  * "توصيف تركيبي" من غير أي رقم مخترع.
  */
 
-const R = {
-  mercury: 2440,
-  venus: 6052,
-  earth: 6371,
-  mars: 3390,
-  jupiter: 69911,
-  saturn: 58232,
-  uranus: 25362,
-  neptune: 24622,
-};
-
 export const INTERIOR = {
   mercury: {
     src: { label: 'NASA — Mercury Facts', url: 'https://science.nasa.gov/mercury/facts/' },
@@ -93,5 +82,3 @@ export const INTERIOR = {
     ],
   },
 };
-
-export const INTERIOR_RADII = R;

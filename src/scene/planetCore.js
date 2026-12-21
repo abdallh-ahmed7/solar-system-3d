@@ -10,28 +10,7 @@ import * as THREE from 'three';
  *  - الكاميرا بتتبص من الجنب على نفس ارتفاع المركز.
  */
 
-export function buildCore(planet, textures) {
-  const group = new THREE.Group();
-  group.visible = false;
-  const materials = [];
-
-  planet.core.layers.forEach((layer) => {
-    const radius = planet.radius * layer.outer;
-    const mat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(layer.color),
-      emissive: new THREE.Color(layer.color),
-      emissiveIntensity: layer.emissive * 1.6,
-      roughness: 0.8,
-      metalness: 0.08,
-      side: THREE.DoubleSide,
-      map: layer.emissive > 0.4 ? textures.magma : null,
-    });
-    materials.push(mat);
-    const shell = new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 32), mat);
-    shell.userData.coreLayer = layer.name;
-    group.add(shell);
-  });
-
+export function buildCore(planet) {
   /* ---------- أوجه المقطع ---------- */
   const caps = new THREE.Group();
   caps.visible = false;
@@ -78,7 +57,7 @@ export function buildCore(planet, textures) {
     }
   });
 
-  return { group, materials, caps };
+  return { caps };
 }
 
 /** نصف حلقة مسطّحة في المستوي المحدد بـ e1/e2 (من -90° لـ +90°) */
@@ -164,12 +143,6 @@ export function setCutaway(body, enabled, camera, dirOverride) {
     mat.clipShadows = false;
     mat.needsUpdate = true;
   });
-  // الكرات المتراكزة بتتشال وقت التشريح: أوجه المقطع (caps) هي اللي بتبيّن الطبقات،
-  // والكرات لو ظهرت بتعدّي قدام الوش فتبان كرات متداخلة بدل مقطع مسطّح.
-  if (body.coreGroup) {
-    body.coreGroup.visible = false;
-    body.coreGroup.scale.setScalar(1);
-  }
   if (body.coreCaps) body.coreCaps.visible = enabled;
   if (enabled) updateCutPlanes(body);
 }
