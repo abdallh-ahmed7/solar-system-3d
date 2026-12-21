@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:qa": "vite build --mode qa",
+    "qa": "node qa/run.mjs",
+    "qa:bundle": "node qa/check-bundle.mjs",
+    "qa:all": "npm run build && npm run qa && npm run qa:bundle"
   },
   "dependencies": {
     "gsap": "3.12.5",

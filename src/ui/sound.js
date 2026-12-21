@@ -55,10 +55,13 @@ export function createSound() {
     const el = name === 'whoosh' ? whooshSfx : clickSfx;
     try {
       el.currentTime = 0;
-      el.play();
     } catch (e) {
-      /* تجاهل */
+      /* لو الملف لسه ما اتحمّلش، بنكمّل ونحاول نشغّله برضه */
     }
+    // play() بترجع Promise: أي منع من المتصفح بيطلع rejection مش exception،
+    // فـtry/catch ما بيمسكهوش. بنمسك الـrejection نفسه عشان ما يطلعش unhandled.
+    const playing = el.play();
+    if (playing && typeof playing.catch === 'function') playing.catch(() => {});
   }
 
   return {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { INTERIOR } from '../data/interiorData.js';
 import { setCutaway, updateCutPlanes } from '../scene/planetCore.js';
+import { MOBILE_MAX } from '../data/layout.js';
 
 /**
  * interiorUI.js — تشريح الكوكب من جوه: البطاقة الجانبية + ربطها بالقص ثلاثي الأبعاد.
@@ -58,7 +59,7 @@ export function createInteriorUI({ bodies, sun, cam, camera, scroll, sound }) {
     dir.normalize();
 
     const bisector = dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(yawDeg));
-    const narrow = window.innerWidth <= 860;
+    const narrow = window.innerWidth <= MOBILE_MAX;
     const panelSide = window.innerWidth > 980;
     scroll.enterFocus(body, {
       side: true,

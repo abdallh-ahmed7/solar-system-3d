@@ -648,7 +648,8 @@ body.card-on #station-label { opacity: 0; }
   .hud-item button { padding: 5px 6px; }
   .hud-dot { width: 8px; height: 8px; }
 
-  body.card-on #scroll-hint { display: none; }
+  body.card-on #scroll-hint,
+  body.status-open #scroll-hint { display: none; }
   #station-card {
     left: 10px;
     right: 10px;

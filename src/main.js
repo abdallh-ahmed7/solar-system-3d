@@ -10,6 +10,7 @@ import { createCompareMode, BODIES } from './scene/compareMode.js';
 import { createInteriorUI } from './ui/interiorUI.js';
 import { createSound } from './ui/sound.js';
 import { TEXTURES, OVERVIEW, TRUE_RADII } from './data/solarData.js';
+import { MOBILE_MAX } from './data/layout.js';
 
 /* ============================================================
    المرحلة 3 — نظام الكاميرا المزدوج
@@ -23,6 +24,14 @@ const pctEl = document.getElementById('load-pct');
 const loaderEl = document.getElementById('loader');
 const trackEl = document.getElementById('scroll-track');
 const CIRC = 2 * Math.PI * 52;
+
+// توهج الشمس وتلاشي المدارات: الأرقام دي متظبطة مع بعض، فبتتقرا من مكان واحد.
+// dist = بعد الكاميرا عن مركز المشهد.
+const CAMERA_FADE = {
+  bloom: { base: 0.62, near: 10, range: 95, min: 0.26 },
+  glow: { range: 95, min: 0.42, scale: 7.4 },
+  orbit: { near: 22, range: 110, base: 0.05, gain: 0.2 },
+};
 
 const runtime = { timeScale: 1, paused: false, wall: 0 };
 
@@ -243,16 +252,19 @@ function boot() {
 
     // الشمس ما تفقّعش الشاشة لما نقرب: البلوم والهالة بيخفّوا مع القرب
     const distSun = camera.position.length();
-    if (bloom) bloom.strength = 0.62 * THREE.MathUtils.clamp((distSun - 10) / 95, 0.26, 1);
+    const B = CAMERA_FADE.bloom;
+    if (bloom) bloom.strength = B.base * THREE.MathUtils.clamp((distSun - B.near) / B.range, B.min, 1);
     if (sun.glowSprite) {
-      const k = THREE.MathUtils.clamp(distSun / 95, 0.42, 1);
-      sun.glowSprite.scale.setScalar(sun.radius * 7.4 * k);
+      const G = CAMERA_FADE.glow;
+      const k = THREE.MathUtils.clamp(distSun / G.range, G.min, 1);
+      sun.glowSprite.scale.setScalar(sun.radius * G.scale * k);
     }
 
     // خطوط المدارات تخف لما الكاميرا تقرب
     const camDist = camera.position.length();
-    const fade = THREE.MathUtils.clamp((camDist - 22) / 110, 0, 1);
-    const orbitOpacity = 0.05 + 0.2 * fade;
+    const O = CAMERA_FADE.orbit;
+    const fade = THREE.MathUtils.clamp((camDist - O.near) / O.range, 0, 1);
+    const orbitOpacity = O.base + O.gain * fade;
     bodies.forEach((b) => {
       if (b.orbitLine) b.orbitLine.material.opacity = orbitOpacity;
     });
@@ -298,7 +310,7 @@ function boot() {
   const speedVal = document.getElementById('speed-val');
   const scToggle = document.getElementById('sc-toggle');
   const statusCard = document.getElementById('status-card');
-  if (window.innerWidth < 860 && statusCard) {
+  if (window.innerWidth <= MOBILE_MAX && statusCard) {
     statusCard.classList.add('collapsed');
     if (scToggle) scToggle.textContent = '+';
   }
@@ -316,7 +328,10 @@ function boot() {
 
   scToggle?.addEventListener('click', () => {
     statusCard.classList.toggle('collapsed');
-    scToggle.textContent = statusCard.classList.contains('collapsed') ? '+' : '−';
+    const collapsed = statusCard.classList.contains('collapsed');
+    scToggle.textContent = collapsed ? '+' : '−';
+    // على الموبايل البطاقة المفتوحة بتغطي مكان تلميح السكرول، فبنخبّيه
+    document.body.classList.toggle('status-open', !collapsed);
   });
 
   /* ---------- الإقلاع ---------- */
@@ -327,63 +342,68 @@ function boot() {
 
   loop();
 
-  /* ---------- hooks للتحقق الآلي ---------- */
-  window.__app = {
-    freeze() {
-      frozen = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = null;
-    },
-    advance(dt) {
-      interior.update();
-      syncCutLight();
-      if (compare.state.active) {
-        compare.update(dt);
-        return;
-      }
-      step(dt);
-      scroll.update();
-      ui.update(dt);
-      composer.render();
-    },
-    setProgress(p) {
-      cam.snap(p);
-      window.scrollTo({ top: p * (document.documentElement.scrollHeight - window.innerHeight), behavior: 'auto' });
-      scroll.update();
-      composer.render();
-    },
-    stepProgress(p, dt = 0.05) {
-      cam.setTarget(p);
-      for (let i = 0; i < 40; i++) step(dt);
-      scroll.update();
-      composer.render();
-    },
-    focusKey(key) {
-      const t =
-        key === 'sun'
-          ? cam.targets.sun
-          : cam.targets.planets.get(key) || cam.targets.moons.find((m) => m.key === key);
-      if (t) scroll.enterFocus(t);
-      return !!t;
-    },
-    unfocus() {
-      scroll.exitFocus();
-    },
-    get state() {
-      return cam.state;
-    },
-    cam,
-    scroll,
-    ui,
-    compare,
-    interior,
-    sound,
-    setTrueScale,
-    camera,
-    scene,
-    bodies,
-  };
-  window.__ready = true;
+  /* ---------- hooks للتحقق الآلي ----------
+     بتتبني في نسخة الـdev فقط. Vite بيشيل البلوك كله من بيلد الـproduction
+     لأن الشرط ثابت وقت البيلد، فما بيتبقاش أي أثر لـ__app في dist.
+     لو محتاج تختبر نسخة مبنية: npm run build:qa (mode=qa) وبعدها npm run preview. */
+  if (import.meta.env.DEV || import.meta.env.MODE === 'qa') {
+    window.__app = {
+      freeze() {
+        frozen = true;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+      },
+      advance(dt) {
+        interior.update();
+        syncCutLight();
+        if (compare.state.active) {
+          compare.update(dt);
+          return;
+        }
+        step(dt);
+        scroll.update();
+        ui.update(dt);
+        composer.render();
+      },
+      setProgress(p) {
+        cam.snap(p);
+        window.scrollTo({ top: p * (document.documentElement.scrollHeight - window.innerHeight), behavior: 'auto' });
+        scroll.update();
+        composer.render();
+      },
+      stepProgress(p, dt = 0.05) {
+        cam.setTarget(p);
+        for (let i = 0; i < 40; i++) step(dt);
+        scroll.update();
+        composer.render();
+      },
+      focusKey(key) {
+        const t =
+          key === 'sun'
+            ? cam.targets.sun
+            : cam.targets.planets.get(key) || cam.targets.moons.find((m) => m.key === key);
+        if (t) scroll.enterFocus(t);
+        return !!t;
+      },
+      unfocus() {
+        scroll.exitFocus();
+      },
+      get state() {
+        return cam.state;
+      },
+      cam,
+      scroll,
+      ui,
+      compare,
+      interior,
+      sound,
+      setTrueScale,
+      camera,
+      scene,
+      bodies,
+    };
+    window.__ready = true;
+  }
 
   return { renderer, scene, camera, composer, bodies, sun, step };
 }
